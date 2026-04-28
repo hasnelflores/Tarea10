@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # 1. SERVIDOR WEB
+  web:
+    build: ./web
+    container_name: web_server
+    ports:
+      - "8080:80"
+    volumes:
+      - web_content:/usr/share/nginx/html
+    networks:
+      - infra_red
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'        # Límite de procesador
+          memory: 512M       # Límite de RAM
+
+  # 2. SERVIDOR DE BASE DE DATOS
+  db:
+    image: postgres:14
+    container_name: db_server
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: app_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./respaldos:/respaldos_host
+    networks:
+      - infra_red
+
+  # 3. SERVIDOR FTP
+  ftp:
+    image: delfer/alpine-ftp-server
+    container_name: ftp_server
+    environment:
+      USERS: "ftpuser|ftppassword"
+    ports:
+      - "21:21"
+      - "21000-21010:21000-21010"
+    volumes:
+      - web_content:/ftp/ftpuser
+    networks:
+      - infra_red
+
+# VOLÚMENES PERSISTENTES
+volumes:
+  db_data:
+  web_content:
+
+# RED BRIDGE PERSONALIZADA
+networks:
+  infra_red:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
